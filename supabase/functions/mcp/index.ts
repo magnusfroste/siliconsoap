@@ -97,6 +97,33 @@ function ok(payload, summary) {
 function fail(message) {
   return { content: [{ type: "text", text: message }], isError: true };
 }
+function toolErrorMessage(result) {
+  const content = result?.content;
+  const text = Array.isArray(content) ? content.map((item) => item?.text).filter((value) => typeof value === "string").join("\n").trim() : "";
+  return (text || "tool returned an error").slice(0, 1e3);
+}
+function edgeFunctionErrorMessage(action, status, body) {
+  let detail;
+  if (typeof body === "object" && body !== null) {
+    const record = body;
+    const candidate = record.error ?? record.message;
+    if (typeof candidate === "string" && candidate.trim()) {
+      detail = candidate.trim();
+    } else if (candidate !== void 0) {
+      try {
+        detail = JSON.stringify(candidate);
+      } catch {
+      }
+    }
+  }
+  if (!detail) {
+    try {
+      detail = typeof body === "string" ? body : JSON.stringify(body);
+    } catch {
+    }
+  }
+  return `${action} failed (${status}): ${(detail?.trim() || "No error detail provided").slice(0, 500)}`;
+}
 function requireAuth(ctx) {
   if (!ctx.isAuthenticated()) throw new Error("Not authenticated");
   const userId = ctx.getUserId();
@@ -142,7 +169,7 @@ async function audited(ctx, meta, run) {
     await logAgentAction(ctx, {
       ...meta,
       success: !failed,
-      error_message: failed ? "tool returned an error" : null,
+      error_message: failed ? toolErrorMessage(result) : null,
       result: result?.structuredContent ?? {},
       duration_ms: Date.now() - startedAt
     });
@@ -198,8 +225,7 @@ var create_debate_default = defineTool({
           body: input
         });
         if (status >= 400) {
-          const message = body?.error ?? `Debate creation failed (${status}).`;
-          return fail(message);
+          return fail(edgeFunctionErrorMessage("Debate creation", status, body));
         }
         return ok(body);
       }
@@ -780,8 +806,7 @@ var seed_featured_debate_default = defineTool17({
           }
         });
         if (status >= 400) {
-          const message = body?.error ?? `Seeding failed (${status}).`;
-          return fail(message);
+          return fail(edgeFunctionErrorMessage("Seeding", status, body));
         }
         const payload = typeof body === "object" && body !== null ? body : { result: body };
         const shareId = payload.shareId ?? payload.share_id;

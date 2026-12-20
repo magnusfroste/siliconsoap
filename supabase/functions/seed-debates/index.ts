@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { stripSpeakerLabel } from '../_shared/speakerLabel.ts';
 import { baseMaxTokens, effectiveMaxTokens as getEffectiveMaxTokens } from '../_shared/tokenBudget.ts';
 import { requireAdmin } from "../_shared/adminGuard.ts";
+import { openRouterProviderError } from "./providerError.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -166,7 +167,7 @@ async function callOpenRouterOnce(
     }
   }
   if (!res.ok) {
-    throw new Error(`OpenRouter error for ${model}: ${res.status} - ${res.json?.error?.message ?? res.text}`);
+    throw new Error(openRouterProviderError(model, res.status, res.json, res.text));
   }
   return res.json?.choices?.[0]?.message?.content || '';
 }

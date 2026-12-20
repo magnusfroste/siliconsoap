@@ -1,5 +1,10 @@
 # Roadmap
 
+## MCP error diagnostics
+- [x] Record returned MCP error text with bounded upstream status/details and provider-error propagation tests
+- [x] Regenerate the MCP bundle/manifest, deploy seed-debates, and restrict Hall of Shame reads to public or anonymized moments
+- [ ] Managed MCP function activates on the next publish; withheld to avoid publishing unrelated changes
+
 ## Fast-shuffle slots and purchase modal copy
 - [x] Randomize which chosen model lands in which agent slot on fast shuffle (deterministic initial pick unchanged)
 - [x] Modal reason prop: profile "Buy credits" wording vs unchanged out-of-credits wording

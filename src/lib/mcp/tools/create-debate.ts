@@ -1,6 +1,6 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { audited, fail, invokeFunction, ok, requireAuth } from "../supabase";
+import { audited, edgeFunctionErrorMessage, fail, invokeFunction, ok, requireAuth } from "../supabase";
 
 export default defineTool({
   name: "create_debate",
@@ -55,9 +55,7 @@ export default defineTool({
           body: input,
         });
         if (status >= 400) {
-          const message =
-            (body as { error?: string })?.error ?? `Debate creation failed (${status}).`;
-          return fail(message);
+          return fail(edgeFunctionErrorMessage("Debate creation", status, body));
         }
         return ok(body as Record<string, unknown>);
       },

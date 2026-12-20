@@ -115,6 +115,43 @@ export function fail(message: string) {
   return { content: [{ type: "text" as const, text: message }], isError: true };
 }
 
+export function toolErrorMessage(result: unknown): string {
+  const content = (result as { content?: unknown } | null)?.content;
+  const text = Array.isArray(content)
+    ? content
+        .map((item) => (item as { text?: unknown } | null)?.text)
+        .filter((value): value is string => typeof value === "string")
+        .join("\n")
+        .trim()
+    : "";
+  return (text || "tool returned an error").slice(0, 1000);
+}
+
+export function edgeFunctionErrorMessage(action: string, status: number, body: unknown): string {
+  let detail: string | undefined;
+  if (typeof body === "object" && body !== null) {
+    const record = body as Record<string, unknown>;
+    const candidate = record.error ?? record.message;
+    if (typeof candidate === "string" && candidate.trim()) {
+      detail = candidate.trim();
+    } else if (candidate !== undefined) {
+      try {
+        detail = JSON.stringify(candidate);
+      } catch {
+        // Fall through to serializing the whole response body.
+      }
+    }
+  }
+  if (!detail) {
+    try {
+      detail = typeof body === "string" ? body : JSON.stringify(body);
+    } catch {
+      // Use the fallback below.
+    }
+  }
+  return `${action} failed (${status}): ${(detail?.trim() || "No error detail provided").slice(0, 500)}`;
+}
+
 export function requireAuth(ctx: ToolContext): string {
   if (!ctx.isAuthenticated()) throw new Error("Not authenticated");
   const userId = ctx.getUserId();
@@ -192,7 +229,7 @@ export async function audited<T>(
     await logAgentAction(ctx, {
       ...meta,
       success: !failed,
-      error_message: failed ? "tool returned an error" : null,
+      error_message: failed ? toolErrorMessage(result) : null,
       result: (result as { structuredContent?: unknown })?.structuredContent ?? {},
       duration_ms: Date.now() - startedAt,
     });

@@ -78,6 +78,13 @@
       "when": 1795104748534,
       "tag": "0010_credit_purchases_idempotent",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797729926403,
+      "tag": "0011_restrict_hall_of_shame_to_public_debates",
+      "breakpoints": true
     }
   ]
 }

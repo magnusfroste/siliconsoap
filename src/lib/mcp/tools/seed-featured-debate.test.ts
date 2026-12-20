@@ -8,6 +8,9 @@ vi.mock('../supabase', () => ({
   audited: vi.fn(async (_ctx, _entry, operation) => operation()),
   invokeFunction: vi.fn(async () => ({ status: 200, body: { shareId: 'daily123' } })),
   ok: vi.fn((value) => value), fail: vi.fn((error) => ({ error })),
+  edgeFunctionErrorMessage: vi.fn((action, status, body) =>
+    `${action} failed (${status}): ${body.error ?? body.message}`
+  ),
 }));
 const ctx = {} as ToolContext;
 const input = {
@@ -34,5 +37,14 @@ describe('editorial debate MCP inputs', () => {
   it('limits the series to 32 characters', () => {
     expect(tool.inputSchema.series.safeParse('x'.repeat(32)).success).toBe(true);
     expect(tool.inputSchema.series.safeParse('x'.repeat(33)).success).toBe(false);
+  });
+  it('returns the HTTP status and upstream seeding error', async () => {
+    vi.mocked(invokeFunction).mockResolvedValueOnce({
+      status: 502,
+      body: { error: 'OpenRouter error for lab/a: 402 - Insufficient credits' },
+    });
+    await expect(tool.handler(input, ctx)).resolves.toEqual({
+      error: 'Seeding failed (502): OpenRouter error for lab/a: 402 - Insufficient credits',
+    });
   });
 });

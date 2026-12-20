@@ -1,6 +1,6 @@
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
-import { audited, fail, invokeFunction, isAdmin, ok, requireAuth } from "../supabase";
+import { audited, edgeFunctionErrorMessage, fail, invokeFunction, isAdmin, ok, requireAuth } from "../supabase";
 
 const PERSONA_INSTRUCTIONS: Record<string, string> = {
   analytical: "You are rigorously analytical: evidence, trade-offs and precise reasoning.",
@@ -80,9 +80,7 @@ export default defineTool({
           },
         });
         if (status >= 400) {
-          const message =
-            (body as { error?: string })?.error ?? `Seeding failed (${status}).`;
-          return fail(message);
+          return fail(edgeFunctionErrorMessage("Seeding", status, body));
         }
         const payload =
           typeof body === "object" && body !== null
